@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marcador de truco</title>
+<meta name="description" content="Marcador de truco brasileiro para um celular só, em 1x1 ou duplas. Funciona sem internet.">
+<meta name="theme-color" content="#0e3b2c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Truco">
+<style>
+/* fontes guardadas junto com o app (licença SIL OFL, ver CREDITOS.md) para funcionar sem internet */
+@font-face{font-family:"Alfa Slab One";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/alfa-slab-one-latin.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-style:normal;font-weight:200 1000;font-display:swap;src:url(fonts/nunito-sans-latin.woff2) format("woff2")}
+:root{color-scheme:dark;--felt:#0e3b2c;--felt2:#0a2e22;--card:#fbf6ea;--ink:#1d1b16;--muted:#c9d8cf;--a:#c8102e;--win:#1f8a55;--gold:#f2c14e;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(120% 80% at 50% 0%,#14513d 0%,var(--felt) 45%,var(--felt2) 100%);color:#fff;font:16px/1.45 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:8px 12px;font-weight:800;touch-action:manipulation;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.35;cursor:not-allowed}
+.ghost{background:rgba(255,255,255,.1);border:1px solid var(--line);color:#fff}
+.ghost:active{background:rgba(255,255,255,.22)}
+/* jogo em tela cheia */
+.game{height:100dvh;max-width:560px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.top{background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:16px;padding:8px 10px}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:8px}
+.score .sd{min-width:0}
+.score .sd.r{text-align:right}
+.score .lb{font-weight:800;font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score .n{font:400 44px/1 "Alfa Slab One",Georgia,serif}
+.score .x{color:var(--muted);font-weight:800;padding-bottom:8px}
+.maorow{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.chip{background:var(--gold);color:#2a1f00;border-radius:999px;padding:4px 12px;font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip b{font-weight:800}
+.nx{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.meta{font-size:13px;color:var(--muted);margin-top:6px}
+.last{font-size:13px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.tools button{font-size:13px;padding:6px 4px;min-height:40px}
+.main{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.rule{background:var(--card);color:var(--ink);border-radius:16px;padding:12px 14px}
+.rule h2{font:400 21px/1.15 "Alfa Slab One",Georgia,serif;margin:0 0 4px}
+.rule p{margin:0;color:#4b473d;font-size:15px}
+.big2{flex:1;display:grid;grid-template-rows:1fr 1fr;gap:10px;min-height:0}
+.big2 button{font:400 clamp(30px,10vw,44px)/1.05 "Alfa Slab One",Georgia,serif;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.big2 small{font:800 15px "Nunito Sans",sans-serif;opacity:.9}
+.gan{background:var(--win);color:#fff}.per{background:var(--a);color:#fff}
+.ask{font:400 22px/1.15 "Alfa Slab One",Georgia,serif;margin:2px 2px 0}
+.pts{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:minmax(0,1fr);gap:10px;min-height:0}
+.pts button{background:var(--card);color:var(--ink);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.3);border-top:8px solid var(--c)}
+.pts button b{font:400 clamp(34px,11vw,52px)/1 "Alfa Slab One",Georgia,serif;color:var(--c)}
+.pts button span{font-size:14px;color:#4b473d;text-align:center;padding:0 6px}
+.pts button strong{color:var(--ink)}
+.pts .one{grid-column:1/-1}
+.back{background:rgba(255,255,255,.1);border:1px solid var(--line);color:#fff}
+.over{flex:1 0 auto;background:var(--card);color:var(--ink);border-radius:22px;padding:18px;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center}
+.over h2{font:400 30px/1.1 "Alfa Slab One",Georgia,serif;margin:0}
+.over .sc{font:400 54px/1 "Alfa Slab One",Georgia,serif}
+.over p{margin:0;color:#4b473d}
+.over .q{font-weight:800;color:var(--ink);margin-top:6px}
+.over button{width:100%}
+.over .back{background:transparent;color:var(--ink);border:2px solid #cfc6b0}
+.over .list{flex:none;overflow:visible}
+.over .list button{background:#fff;border:1px solid #e3dccb;border-left:8px solid var(--gold)}
+.over .list button span{text-align:right}
+.ok{background:var(--win);color:#fff}.alt{background:#5b574c;color:#fff}
+.sbtn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.sbtn button{background:rgba(255,255,255,.08);border:1px solid var(--line);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;padding:4px 2px;min-height:52px}
+.snd{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;margin:6px 0}
+.snd b{font-size:15px}.snd small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.snd label.up{background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:14px;padding:10px 10px;font-weight:800;font-size:13px;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.snd input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.sbtn svg{width:22px;height:22px;flex:none}
+.sbtn button:active{background:rgba(242,193,78,.3)}
+/* placar grande */
+.board{position:fixed;inset:0;z-index:8;background:var(--felt2);display:flex;flex-direction:column;padding:16px 16px calc(16px + env(safe-area-inset-bottom));overflow:auto}
+.board .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;text-align:center}
+.board .lb{font:400 40px/1.1 "Alfa Slab One",Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;word-break:normal;hyphens:none}
+.board details{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0}
+.board summary{cursor:pointer;font-weight:800;list-style-position:inside}
+.board summary small{display:block;font-weight:400;color:var(--muted);font-size:13px;margin-left:1.2em}
+.board details ol{font-size:15px;margin-top:6px}
+.board details li small{color:var(--muted)}
+.board .n{font:400 clamp(110px,34vw,220px)/1 "Alfa Slab One",Georgia,serif}
+.board .c0 .n,.board .c0 .lb{color:var(--gold)}
+.board .w{color:var(--muted);font-weight:800;text-align:center;margin:6px 0 14px}
+.board ol{margin:0;padding-left:24px;font-size:17px}
+.board li{margin:3px 0}
+.board h3{font:800 15px "Nunito Sans",sans-serif;color:var(--muted);margin:10px 0 6px}
+.board .close{margin-top:16px;background:var(--card);color:var(--ink);width:100%}
+/* ajustes */
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px 40px}
+header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+h1{font:400 26px/1.05 "Alfa Slab One",Georgia,serif;margin:0;flex:1}
+h1 small{display:block;font:700 13px/1.3 "Nunito Sans",sans-serif;color:var(--muted)}
+.sec{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}
+.sec h3{font:800 14px "Nunito Sans",sans-serif;color:var(--muted);margin:0 0 8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(0,0,0,.25);padding:4px;border-radius:14px}
+.seg button{background:transparent;color:#fff}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink)}
+label.f{display:block;margin:8px 0}
+label.f span{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+input[type=text],select{width:100%;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.seat{border-left:5px solid var(--tc);padding-left:8px}
+.seat.t0{--tc:var(--gold)}.seat.t1{--tc:#9aa3ad}
+.tg{display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer}
+.tg input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--gold);flex:none}
+.tg small{display:block;color:var(--muted);font-size:13px}
+.note{font-size:13px;color:var(--muted);margin:4px 0 0}
+.go{width:100%;background:var(--gold);color:#2a1f00;font-size:18px;margin-top:6px}
+.dialog{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px;z-index:9}
+.dialog .box{max-width:420px;width:100%;background:var(--card);color:var(--ink);border-radius:18px;padding:16px}
+.dialog h2{font:400 22px/1.15 "Alfa Slab One",Georgia,serif;margin:0 0 6px}
+.dialog p{margin:0 0 12px;color:#4b473d}
+.dialog .r{display:flex;gap:8px}.dialog .r button{flex:1}
+.bad{background:var(--a);color:#fff}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1d1b16;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:10;max-width:90vw;text-align:center}
+@media(max-height:620px){.score .n{font-size:34px}.tools button{min-height:36px}.big2 button{font-size:28px}}
+@media(prefers-reduced-motion:no-preference){.pop{animation:pop .3s ease}@keyframes pop{0%{transform:scale(.95)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
+
+.ros{display:flex;flex-direction:column;gap:8px}
+.ent{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;background:rgba(0,0,0,.18);border-radius:12px;padding:8px}
+.ent.solo{grid-template-columns:minmax(0,1fr)}
+.ent .hd{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.ent .hd .on{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800;flex:1;cursor:pointer}
+.ent .hd .on input{width:22px;height:22px;accent-color:var(--gold)}
+.ent.off{opacity:.55}
+.ent .tag{font:400 15px "Alfa Slab One",Georgia,serif;color:var(--gold);max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ent input{min-height:44px}
+.ent .del{background:transparent;color:var(--muted);border:1px solid var(--line);padding:6px 10px}
+.list{flex:1;display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0}
+.list button{background:var(--card);color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;border-left:8px solid var(--gold)}
+.list button span{font-weight:700;color:#4b473d;font-size:14px}
+.list button b{font:400 20px "Alfa Slab One",Georgia,serif}
+.rank{width:100%;border-collapse:collapse;font-size:17px}
+.rank td,.rank th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.rank th{color:var(--muted);font-size:13px}
+.rank td.r{text-align:right}
+.over .vs{font-weight:800}
+.upbtn{display:flex;align-items:center;justify-content:center;width:100%;margin-top:8px;background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-weight:800;min-height:44px;cursor:pointer;position:relative}
+.upbtn input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.upd{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:11;background:var(--gold);color:#2a1f00;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.45);max-width:92vw;padding:10px 18px}
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite">Carregando o marcador…</div>
+<div id="layer"></div>
+<script src="engine.js"></script>
+<script>
+{
+const E = window.TrucoEngine;
+const KEY = 'truco.v3';
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RULE_KEYS = ['mode','target','maoDeOnze','maoDeFerro','firstMao'];
+const PT_NAME = { 1: 'Simples', 3: 'Truco', 6: 'Seis', 9: 'Nove', 12: 'Doze' };
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+/*
+ * app (o que fica salvo no celular):
+ *  rules   regras da série (modo, até quanto, mão de onze/ferro, quem começa)
+ *  roster  { duplas: [{id, names:[a,b]}], '1x1': [{id, names:[a]}] }  lista de duplas/jogadores
+ *  holder  { duplas: id|'' , '1x1': id|'' }  de quem é o celular (para Ganhamos/Perdemos)
+ *  first   { duplas: [idA,idB], '1x1': [...] }  quem abre a primeira partida
+ *  config  configuração do motor quando a série começou
+ *  events  eventos do motor (a verdade do jogo)
+ */
+let app = null;
+
+function entry(n) { return { id: uid(), names: Array(n).fill('') }; }
+function blank() {
+  const d = [entry(2), entry(2)], s = [entry(1), entry(1)];
+  return { screen: 'setup', rules: { mode: 'duplas', target: 12, maoDeOnze: true, maoDeFerro: true, firstMao: 0 },
+    roster: { duplas: d, '1x1': s }, holder: { duplas: d[0].id, '1x1': s[0].id },
+    first: { duplas: [d[0].id, d[1].id], '1x1': [s[0].id, s[1].id] },
+    config: null, events: [], redo: [], night: null, nights: [],
+    ui: { pick: null, board: false, swap: false, nights: false } };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(app)); } catch (e) {} }
+function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.roster && v.rules) return v; } catch (e) {} return null; }
+const mode = () => app.rules.mode;
+const ros = () => app.roster[mode()];
+const byId = id => ros().find(x => x.id === id);
+
+/* Sigla de 2 letras: "Ana" -> AN, "João Pedro" -> JP. */
+function initials(name) {
+  const w = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '').trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return '';
+  return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase();
+}
+/* Nome curto de uma dupla/jogador: siglas unidas por "/"; sem nomes, "Nós"/"Eles" nas duas primeiras e "Dupla 3"... nas outras. */
+function label(id) {
+  const list = ros(), i = list.findIndex(x => x.id === id), e = list[i];
+  if (!e) return '?';
+  const s = e.names.map(x => x.trim()).filter(Boolean);
+  if (s.length) return s.join(' e ');
+  if (i === 0) return 'Nós'; if (i === 1) return 'Eles';
+  return (mode() === 'duplas' ? 'Dupla ' : 'Jogador ') + (i + 1);
+}
+function fullName(id) {
+  const e = byId(id); if (!e) return '';
+  const n = e.names.map(x => x.trim()).filter(Boolean);
+  return n.length ? n.join(' e ') : label(id);
+}
+/* Lugar na mesa -> pessoa. Lugares alternam lados: 0 e 2 = lado 0; 1 e 3 = lado 1. */
+function seatName(s, seat) {
+  const e = byId(s.sides[E.teamOf(seat)]), k = Math.floor(seat / 2);
+  const nm = e && e.names[k] ? e.names[k].trim() : '';
+  if (nm) return nm;
+  const side = label(s.sides[E.teamOf(seat)]);
+  return mode() === 'duplas' ? `${side} ${k + 1}` : side;
+}
+/* Concordância: "Nós"/"Eles" pedem verbo no plural. */
+const pl = (lbl, sing, plur) => (lbl === 'Nós' || lbl === 'Eles' || / e /.test(lbl)) ? plur : sing;
+function state() { return E.replay(app.config, app.events); }
+function usSide(s) { return s.sides.indexOf(app.holder[mode()]); } // -1 = celular não é de ninguém na mesa
+
+/* ---------- sessões ----------
+ * Uma "sessão" é o período de jogo (uma noite, uma tarde, um dia inteiro): começa na primeira mão e termina quando vocês encerram,
+ * ou quando passam várias horas sem nenhuma mão (configurável). Não depende do dia do calendário,
+ * então um jogo das 23h às 2h fica numa sessão só.
+ */
+const DOW = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const p2 = n => String(n).padStart(2, '0');
+const fdate = ms => { const d = new Date(ms); return `${DOW[d.getDay()]} ${p2(d.getDate())}/${p2(d.getMonth() + 1)}`; };
+const ftime = ms => { const d = new Date(ms); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+function period(a, b) {
+  if (!a) return '';
+  if (!b) return `desde ${fdate(a)} às ${ftime(a)}`;
+  return fdate(a) === fdate(b) ? `${fdate(a)}, das ${ftime(a)} às ${ftime(b)}` : `${fdate(a)} às ${ftime(a)} até ${fdate(b)} às ${ftime(b)}`;
+}
+function playerRank(s) {
+  const m = {};
+  const add = (id, win) => { const e = byId(id); if (!e) return; e.names.map(x => x.trim()).filter(Boolean).forEach(n => { const k = n.toLowerCase(); m[k] = m[k] || { n, w: 0, p: 0 }; m[k].p++; if (win) m[k].w++; }); };
+  s.matches.forEach(x => x.sides.forEach(id => add(id, id === x.winnerId)));
+  return Object.values(m).sort((a, b) => b.w - a.w || a.p - b.p);
+}
+function duplaRank(s) {
+  return ros().map(x => ({ id: x.id, lb: label(x.id), full: fullName(x.id), w: s.winsById[x.id] || 0, p: s.playedById[x.id] || 0 })).filter(r => r.p > 0).sort((a, b) => b.w - a.w || a.p - b.p);
+}
+/* Fotografia da sessão: guarda os nomes como estavam, para o resumo não mudar se a lista for editada depois. */
+function summarize(s) {
+  return { name: (app.sessionName || '').trim(), startedAt: app.night && app.night.startedAt, endedAt: app.night && app.night.lastAt, mode: mode(), target: s.config.target,
+    matches: s.matches.map(x => ({ a: label(x.sides[0]), b: label(x.sides[1]), sa: x.score[0], sb: x.score[1], w: label(x.winnerId) })),
+    duplas: duplaRank(s).map(r => ({ lb: r.lb, full: r.full, w: r.w, p: r.p })), players: playerRank(s) };
+}
+function sessionTitle(name, startedAt) { return name ? name : startedAt ? `Sessão de ${fdate(startedAt)}` : 'Sessão atual'; }
+function closeNight(silent) {
+  if (!app.config || !app.events.length) { app.night = null; return; }
+  const s = state();
+  if (s.matches.length) { app.nights.push(summarize(s)); app.nights = app.nights.slice(-100); }
+  app.config = Object.assign({}, app.config, { sides: s.sides.slice(), firstMao: s.mao });
+  app.events = []; app.redo = []; app.night = null; app.sessionName = ''; app.ui.pick = null; app.ui.swap = false;
+  save(); render();
+  if (!silent) toast(s.matches.length ? 'Sessão encerrada e guardada no resumo' : 'Sessão encerrada (sem partidas terminadas)');
+}
+/* Ao abrir a página com uma sessão sem encerrar, pergunta o que fazer. */
+function askResume() {
+  const n = app.night;
+  const when = n ? ` A última mão foi ${fdate(n.lastAt)} às ${ftime(n.lastAt)}.` : '';
+  choose('Sessão em andamento', `${sessionTitle(app.sessionName, n && n.startedAt)} não foi encerrada.${when}`,
+    [['Continuar sessão', 'ok', () => {}], ['Iniciar nova sessão', 'alt', () => newSession()]]);
+}
+/* Guarda a sessão atual no resumo e abre os ajustes para montar a próxima (a lista continua toda lá). */
+function newSession() {
+  const had = app.config && app.events.length && state().matches.length;
+  closeNight(true);
+  app.ui.newSess = true; app.ui.board = false; app.ui.nights = false; app.screen = 'setup';
+  if (app.config) { app.first[mode()] = app.config.sides.slice(); app.rules.firstMao = app.config.firstMao; }
+  save(); render(); window.scrollTo(0, 0);
+  if (had) toast('Sessão anterior guardada no resumo');
+}
+
+/* ---------- sons (gerados no navegador, sem arquivos de áudio) ---------- */
+let ac = null;
+function ctx() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; } return ac; }
+function tone(c, t, f0, f1, dur, type, vol, q) {
+  const o = c.createOscillator(), g = c.createGain(), fl = c.createBiquadFilter();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  fl.type = 'lowpass'; fl.frequency.value = q || 2400;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(fl); fl.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+  return o;
+}
+function noise(c, t, dur, freq, vol) {
+  const len = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3;
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.4; g.gain.value = vol;
+  s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+}
+const SOUNDS = {
+  gato() {
+    const c = ctx(); if (!c) return; const t = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(), lfo = c.createOscillator(), lg = c.createGain();
+    o.type = 'sawtooth'; f.type = 'bandpass'; f.Q.value = 3;
+    o.frequency.setValueAtTime(420, t); o.frequency.linearRampToValueAtTime(820, t + 0.22); o.frequency.linearRampToValueAtTime(560, t + 0.75);
+    f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(2200, t + 0.25); f.frequency.linearRampToValueAtTime(1100, t + 0.75);
+    lfo.frequency.value = 7; lg.gain.value = 14; lfo.connect(lg); lg.connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.08); g.gain.setValueAtTime(0.5, t + 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); lfo.start(t); o.stop(t + 0.85); lfo.stop(t + 0.85);
+  },
+  truco() {
+    // batida forte na mesa + a voz do celular gritando (a voz depende do aparelho; dá para trocar por um áudio seu nos Ajustes)
+    const c = ctx(); if (c) { const t = c.currentTime; noise(c, t, 0.22, 120, 3.2); tone(c, t, 110, 40, 0.3, 'sine', 1, 600); }
+    say('TRUCO!', 1.35, 1.25);
+  },
+  galope(delay) {
+    const c = ctx(); if (!c) return; const t = c.currentTime + (delay || 0);
+    for (let k = 0; k < 5; k++) { const b = t + k * 0.42; [0, 0.11, 0.2].forEach((d, j) => noise(c, b + d, 0.07, j === 2 ? 900 : 1500, j === 2 ? 2.6 : 1.8)); }
+  },
+  facao() {
+    // facão: o vento da lâmina passando e o "tim" do metal
+    const c = ctx(); if (!c) return; const t = c.currentTime;
+    const len = Math.floor(c.sampleRate * 0.35), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
+    const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf; f.type = 'bandpass'; f.Q.value = 2.5; f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(5000, t + 0.3);
+    g.gain.value = 2.2; src.connect(f); f.connect(g); g.connect(c.destination); src.start(t);
+    [2350, 3520, 5170, 7300].forEach((fr, i) => {
+      const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.value = fr * (1 + (Math.random() - .5) * .004);
+      og.gain.setValueAtTime(0.0001, t + 0.28); og.gain.exponentialRampToValueAtTime(0.22 / (i + 1), t + 0.29); og.gain.exponentialRampToValueAtTime(0.0001, t + 1.4 - i * 0.2);
+      o.connect(og); og.connect(c.destination); o.start(t + 0.27); o.stop(t + 1.5);
+    });
+  },
+  chororo() {
+    // "uá-uá-uá-uááá" de trombone, mais grave e com vibrato no final
+    const c = ctx(); if (!c) return; const t = c.currentTime;
+    const note = (f0, f1, at, dur, vib) => {
+      const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), fl = c.createBiquadFilter();
+      o.type = 'sawtooth'; o2.type = 'square'; o.frequency.setValueAtTime(f0, at); o.frequency.linearRampToValueAtTime(f1, at + dur);
+      o2.frequency.setValueAtTime(f0 / 2, at); o2.frequency.linearRampToValueAtTime(f1 / 2, at + dur);
+      fl.type = 'lowpass'; fl.frequency.setValueAtTime(400, at); fl.frequency.linearRampToValueAtTime(1600, at + 0.12); fl.frequency.linearRampToValueAtTime(500, at + dur);
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.5, at + 0.06); g.gain.setValueAtTime(0.5, at + dur - 0.08); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      if (vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 5.5; lg.gain.value = 7; l.connect(lg); lg.connect(o.frequency); l.start(at); l.stop(at + dur); }
+      o.connect(fl); o2.connect(fl); fl.connect(g); g.connect(c.destination); o.start(at); o2.start(at); o.stop(at + dur + 0.05); o2.stop(at + dur + 0.05);
+    };
+    note(294, 280, t, 0.45); note(277, 262, t + 0.5, 0.45); note(262, 247, t + 1.0, 0.45); note(247, 220, t + 1.5, 1.3, true);
+  },
+  festa() {
+    const c = ctx(); if (!c) return; const t = c.currentTime;
+    [523, 659, 784, 1047].forEach((f, i) => tone(c, t + i * 0.12, f, f, i === 3 ? 0.6 : 0.16, 'square', 0.18, 3000));
+  }
+};
+function say(text, rate, pitch) {
+  try {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; u.rate = rate || 1.05; u.pitch = pitch || 0.8; u.volume = 1;
+    const v = speechSynthesis.getVoices().find(v => /pt[-_]BR/i.test(v.lang)); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+const ICONS = {
+  gato: '<svg viewBox="0 0 32 32" fill="currentColor"><path d="M6 4l6 6h8l6-6v12c0 7-4.5 12-10 12S6 23 6 16z"/><circle cx="12" cy="16" r="1.8" fill="#0e3b2c"/><circle cx="20" cy="16" r="1.8" fill="#0e3b2c"/><path d="M14.5 20h3l-1.5 1.6z" fill="#0e3b2c"/></svg>',
+  truco: '<svg viewBox="0 0 32 32" fill="currentColor"><rect x="9" y="3" width="15" height="21" rx="2.5" transform="rotate(12 16 14)"/><rect x="6" y="6" width="15" height="21" rx="2.5" fill="#fbf6ea" stroke="currentColor" stroke-width="1.5"/><path d="M13.5 11c2.5 3 4.5 4.6 4.5 7a2.6 2.6 0 0 1-4.5 1.8 2.6 2.6 0 0 1-4.5-1.8c0-2.4 2-4 4.5-7z" fill="#c8102e"/></svg>',
+  galope: '<svg viewBox="0 0 32 32" fill="currentColor"><path d="M16 4c-6.6 0-11 5-11 11v11h6v-6.5c0-2.8 2.2-5 5-5s5 2.2 5 5V26h6V15C27 9 22.6 4 16 4z"/></svg>',
+  facao: '<svg viewBox="0 0 32 32" fill="currentColor"><path d="M4 23c6-1 14-6 22-16l2 1c-4 9-11 16-19 19z"/><rect x="2" y="22" width="8" height="4" rx="1.5" transform="rotate(-30 6 24)" fill="#c9a26b"/></svg>',
+  chororo: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="16" cy="16" r="12"/><path d="M11 22c3-3 7-3 10 0"/><path d="M11 12.5v2M21 12.5v2"/><path d="M10 16.5c0 1.6-1 3-1 3s-1-1.4-1-3" fill="currentColor"/></svg>'
+};
+
+/* ---------- sons do próprio usuário (gravados no celular), guardados no IndexedDB ---------- */
+const SND_LIST = [['gato', 'Gato'], ['truco', 'Truco'], ['galope', 'Galope'], ['facao', 'Facão'], ['chororo', 'Chororô']];
+const custom = {};
+function idb(mode, fn) {
+  return new Promise((res, rej) => {
+    try {
+      const r = indexedDB.open('truco-sons', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('s');
+      r.onerror = () => rej(r.error);
+      r.onsuccess = () => { const tx = r.result.transaction('s', mode), q = fn(tx.objectStore('s')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); };
+    } catch (e) { rej(e); }
+  });
+}
+async function loadCustom() {
+  for (const [k] of SND_LIST) { try { const b = await idb('readonly', st => st.get(k)); if (b) custom[k] = URL.createObjectURL(b); } catch (e) {} }
+}
+/* Sons de licença livre (CC0) que vêm junto com a página, na pasta sons/. */
+function playFile(src) { return new Promise((res, rej) => { try { const a = new Audio(src); a.onended = res; a.onerror = rej; a.play().catch(rej); } catch (e) { rej(e); } }); }
+function play(k) {
+  if (custom[k]) { const a = new Audio(custom[k]); a.play().catch(() => SOUNDS[k]()); return; }
+  if (k === 'gato') { playFile('sons/gato.mp3').catch(() => SOUNDS.gato()); return; }
+  if (k === 'facao') { playFile('sons/facao.mp3').catch(() => SOUNDS.facao()); return; }
+  if (k === 'galope') { ctx(); playFile('sons/cavalo.mp3').catch(() => {}); SOUNDS.galope(1.0); return; } // relincho e depois o galope
+  if (k === 'truco') { playFile('sons/mesa.mp3').catch(() => { const c = ctx(); if (c) noise(c, c.currentTime, 0.22, 120, 3.2); }); say('TRUCO!', 1.35, 1.25); return; }
+  SOUNDS[k]();
+}
+
+/* ---------- ações ---------- */
+function act(ev) {
+  const s = state(); const why = E.validate(s, ev);
+  if (why) { toast(why); return; }
+  const now = Date.now(); ev.at = now;
+  if (!app.night) app.night = { startedAt: now, lastAt: now };
+  app.night.lastAt = now;
+  app.events.push(ev); app.redo = []; app.ui.pick = null; app.ui.swap = false;
+  const n = E.apply(s, ev);
+  if (n.matchOver !== null && s.matchOver === null) { const us = usSide(n); (us < 0 || n.matchOver === us ? SOUNDS.festa : SOUNDS.chororo)(); }
+  save(); render();
+}
+function undo() {
+  if (app.ui.pick !== null) { app.ui.pick = null; render(); return; }
+  if (!app.events.length) return;
+  app.redo.push(app.events.pop()); save(); render(); toast('Última ação desfeita');
+}
+let tt = null;
+function toast(msg) { const l = $('layer'); l.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; l.appendChild(d); clearTimeout(tt); tt = setTimeout(() => d.remove(), 1800); }
+let dlgYes = null, dlgOpts = [];
+function choose(title, text, opts) {
+  dlgOpts = opts;
+  $('layer').innerHTML = `<div class="dialog" role="dialog" aria-modal="true"><div class="box pop"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="r" style="flex-direction:column">${opts.map(([l, c], i) => `<button class="${c}" data-a="dlg-opt" data-i="${i}">${esc(l)}</button>`).join('')}</div></div></div>`;
+  $('layer').querySelector('[data-a=dlg-opt]').focus();
+}
+function ask(title, text, yes, onYes) {
+  $('layer').innerHTML = `<div class="dialog" role="dialog" aria-modal="true"><div class="box pop"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="r"><button class="alt" data-a="dlg-no">Cancelar</button><button class="bad" data-a="dlg-yes">${esc(yes)}</button></div></div></div>`;
+  dlgYes = onYes; $('layer').querySelector('[data-a=dlg-no]').focus();
+}
+
+/* ---------- jogo ---------- */
+function render() { if (app.screen === 'game' && app.config) renderGame(); else renderSetup(); }
+
+function ruleBox(s) {
+  const h = s.hand, edge = s.config.target - 1;
+  if (h.kind === 'ferro') return `<div class="rule pop"><h2>Mão de ferro</h2><p>Os dois lados estão com ${edge}. As cartas são jogadas viradas, sem olhar, e não tem truco. Quem ganhar esta mão leva a partida.</p></div>`;
+  if (h.kind === 'onze') {
+    const t = h.onzeTeam, us = usSide(s);
+    const o = label(s.sides[t]), plural = t === us || pl(o, 0, 1);
+    const who = t === us ? 'Vocês estão' : `${esc(o)} ${plural ? 'estão' : 'está'}`;
+    return `<div class="rule pop"><h2>Mão de onze</h2><p>${who} com ${edge} e ${plural ? 'decidem' : 'decide'}, olhando as cartas${mode() === 'duplas' ? ' da dupla' : ''}: jogar vale 3 pontos, correr dá 1 ponto ao outro lado. Nesta mão não tem truco.</p></div>`;
+  }
+  return '';
+}
+/* Botões grandes: Ganhamos/Perdemos se o dono do celular está na mesa; senão o nome de cada lado. */
+function sideButtons(s, act) {
+  const us = usSide(s), L = [label(s.sides[0]), label(s.sides[1])];
+  const order = us >= 0 ? [us, 1 - us] : [0, 1];
+  return order.map((t, i) => {
+    const title = us >= 0 ? (i === 0 ? 'Ganhamos' : 'Perdemos') : `${esc(L[t])} ${pl(L[t], 'ganhou', 'ganharam')}`;
+    const sub = s.hand.kind === 'ferro' ? `${esc(L[t])} leva a partida` : `pontos para ${esc(L[t])}`;
+    return `<button class="${i === 0 ? 'gan' : 'per'}" data-a="${act}" data-t="${t}">${title}<small>${sub}</small></button>`;
+  }).join('');
+}
+function ptButtons(s, team) {
+  const h = s.hand, opts = E.allowedResults(s, team), L = [label(s.sides[0]), label(s.sides[1])];
+  const text = p => {
+    if (h.kind !== 'onze') return PT_NAME[p];
+    const o = L[h.onzeTeam];
+    if (h.onzeTeam === usSide(s)) return p === 1 ? 'Corremos da mão de onze' : team === h.onzeTeam ? 'Jogamos e ganhamos' : 'Jogamos e perdemos';
+    if (p === 1) return `${o} ${pl(o, 'correu', 'correram')} da mão de onze`;
+    return team === h.onzeTeam ? `${o} ${pl(o, 'jogou e ganhou', 'jogaram e ganharam')}` : `${o} ${pl(o, 'jogou e perdeu', 'jogaram e perderam')}`;
+  };
+  const us = usSide(s), c = (us < 0 ? team === 0 : team === us) ? 'var(--win)' : 'var(--a)';
+  const ends = p => s.scores[team] + p >= s.config.target;
+  const fin = p => { const sc = s.scores.slice(); sc[team] = s.config.target; return `fecha a partida: ${sc[0]} x ${sc[1]}`; };
+  return opts.map((p, i) => `<button style="--c:${c}" class="${opts.length % 2 && i === opts.length - 1 ? 'one' : ''}" data-a="pts" data-p="${p}"><b>${opts.length === 1 && ends(p) ? 'Confirmar' : p}</b><span>${esc(h.kind === 'ferro' ? 'Mão de ferro' : text(p))}${ends(p) ? `<br><strong>${fin(p)}</strong>` : ''}</span></button>`).join('');
+}
+
+function overArea(s) {
+  const w = s.matchOver, l = 1 - w, W = s.sides[w], Lid = s.sides[l];
+  const others = ros().filter(x => x.id !== W && x.id !== Lid && x.on !== false);
+  if (app.ui.swap) {
+    const opts = ros().map(x => `<option value="${x.id}">${esc(label(x.id))}</option>`).join('');
+    return `<div class="over pop"><h2>Escolham os dois lados</h2>
+      <label class="f"><span>Lado 1</span><select id="swapA">${opts}</select></label>
+      <label class="f"><span>Lado 2</span><select id="swapB">${opts}</select></label>
+      <button class="ok" data-a="swapGo">Começar a partida</button><button class="back" data-a="swapCancel">Voltar</button></div>`;
+  }
+  const list = others.map(x => `<button data-a="next" data-id="${x.id}"><b>${esc(label(x.id))}</b><span>${s.winsById[x.id] || 0} vit.</span></button>`).join('');
+  return `<div class="over pop" style="justify-content:flex-start">
+    <h2>Vitória de ${esc(label(W))}!</h2><div class="sc">${s.scores[w]} x ${s.scores[l]}</div>
+    <p class="q">${esc(label(W))} ${pl(label(W), 'fica', 'ficam')} na mesa. Quem entra no lugar de ${esc(label(Lid))}?</p>
+    <div class="list">${list || `<p class="note" style="color:#4b473d">Só há ${mode() === 'duplas' ? 'essas duas duplas' : 'esses dois jogadores'} na lista. Adicione mais em Ajustes.</p>`}
+      <button data-a="next" data-id="${Lid}"><b>Revanche</b><span>${esc(label(Lid))} ${pl(label(Lid), 'joga', 'jogam')} de novo</span></button></div>
+    <button class="alt" data-a="swap">Trocar os dois lados</button>
+    <button class="back" data-a="setup">Editar a lista</button></div>`;
+}
+
+function mainArea(s) {
+  if (s.matchOver !== null) return overArea(s);
+  const h = s.hand, rb = ruleBox(s);
+  if (app.ui.pick === null) return `${rb}<div class="big2">${sideButtons(s, 'pick')}</div><button class="back" data-a="adjust">Ajustar placar e mão</button>`;
+  const t = app.ui.pick, us = usSide(s);
+  const only = E.allowedResults(s, t).length === 1, L = label(s.sides[t]);
+  const q = only ? `Só tem um resultado possível: vitória de ${esc(L)}. Confirmam?`
+    : us >= 0 ? (t === us ? 'Ganhamos quanto?' : 'Perdemos quanto?') : `${esc(L)} ${pl(L, 'ganhou', 'ganharam')} quanto?`;
+  return `<div class="ask">${q}</div><div class="pts">${ptButtons(s, t)}</div><button class="back" data-a="cancel">Voltar</button>`;
+}
+
+function renderGame() {
+  const s = state(), live = s.matchOver === null, us = usSide(s);
+  const last = s.handLog[s.handLog.length - 1];
+  const gold = t => t === us || (us < 0 && t === 0);
+  const sd = t => `<div class="sd${t ? ' r' : ''}"${gold(t) ? ' style="color:var(--gold)"' : ''}><div class="lb">${esc(label(s.sides[t]))}</div><div class="n">${s.scores[t]}</div></div>`;
+  $('app').innerHTML = `<div class="game">
+  <section class="top" aria-label="Placar">
+    <div class="score">${sd(0)}<span class="x">x</span>${sd(1)}</div>
+    ${live ? `<div class="maorow"><span class="chip">Mão: <b>${esc(seatName(s, s.mao))}</b></span><span class="nx">depois: ${esc(seatName(s, (s.mao + 1) % s.config.players.length))}</span></div>` : ''}
+    <div class="meta">Partida ${s.matchNo} até ${s.config.target} · confronto ${s.wins[0]} x ${s.wins[1]} · mão inicial: ${esc(seatName(s, s.startMao))}</div>
+    <div class="last">${last ? (last.adj ? `Ajuste: ${last.score[0]} x ${last.score[1]}, mão ${esc(seatName(s, last.mao))}` : `Última: ${esc(label(s.sides[last.team]))} +${last.pts} (${esc(last.how)})`) : 'Nenhuma mão ainda nesta partida'}</div>
+    <div class="tools"><button class="ghost" data-a="undo" ${app.events.length || app.ui.pick !== null ? '' : 'disabled'}>Desfazer</button><button class="ghost" data-a="board">Placar</button><button class="ghost" data-a="full">Tela cheia</button><button class="ghost" data-a="setup">Ajustes</button></div>
+  </section>
+  <section class="main">${mainArea(s)}</section>
+  <div class="sbtn" aria-label="Sons para provocar">${SND_LIST.map(([k, l]) => `<button data-a="snd" data-k="${k}">${ICONS[k]}${l}</button>`).join('')}</div>
+  </div>`;
+  if (app.ui.swap) { const A = $('swapA'), B = $('swapB'); if (A && B) { A.value = s.sides[0]; B.value = s.sides[1]; } }
+  if (app.ui.nights) renderNights(); else if (app.ui.board) renderBoard(s);
+}
+
+function renderBoard(s) {
+  const lb = id => esc(label(id));
+  /* Uma lista por partida, recolhida; a partida atual fica aberta. */
+  const handLine = (x, sides) => x.adj ? `<li>Ajuste · ${x.score[0]} x ${x.score[1]}</li>` : `<li>${lb(sides[x.team])} +${x.pts} <small>· ${esc(x.how)}</small> · ${x.score[0]} x ${x.score[1]}</li>`;
+  const block = (title, sub, log, sides, open) => `<details${open ? ' open' : ''}><summary>${title}<small>${sub}</small></summary>${log.length ? `<ol reversed>${log.slice().reverse().map(x => handLine(x, sides)).join('')}</ol>` : '<p class="note">Nenhuma mão ainda.</p>'}</details>`;
+  const cur = s.matchOver === null ? block(`Partida ${s.matchNo} · em andamento`, `${lb(s.sides[0])} ${s.scores[0]} x ${s.scores[1]} ${lb(s.sides[1])} · mão inicial: ${esc(seatName(s, s.startMao))}`, s.handLog, s.sides, true) : '';
+  const pastBlocks = s.matches.slice().reverse().map((m, i) => block(`Partida ${m.n} · vitória de ${lb(m.winnerId)}`, `${lb(m.sides[0])} ${m.score[0]} x ${m.score[1]} ${lb(m.sides[1])} · ${(m.log || []).filter(x => !x.adj).length} mãos`, m.log || [], m.sides, !cur && i === 0)).join('');
+  const rank = ros().filter(x => x.on !== false || s.playedById[x.id]).map(x => ({ id: x.id, w: s.winsById[x.id] || 0, p: s.playedById[x.id] || 0 })).sort((a, b) => b.w - a.w || a.p - b.p)
+    .map((r, i) => `<tr><td>${i + 1}º</td><td><b>${lb(r.id)}</b></td><td class="r">${r.w}</td><td class="r">${r.p}</td></tr>`).join('');
+  $('layer').querySelector('.board')?.remove();
+  const d = document.createElement('div'); d.className = 'board pop'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Placar grande');
+  d.innerHTML = `<div class="row"><div class="c0"><div class="lb">${lb(s.sides[0])}</div><div class="n">${s.scores[0]}</div></div><div class="c1"><div class="lb">${lb(s.sides[1])}</div><div class="n">${s.scores[1]}</div></div></div>
+    <div class="w">Partida ${s.matchNo} · confronto ${s.wins[0]} x ${s.wins[1]}</div>
+    <h3>Partidas desta sessão (toque para abrir)</h3>${cur}${pastBlocks}
+    <h3>Ranking da sessão</h3><table class="rank"><thead><tr><th></th><th>${mode() === 'duplas' ? 'Dupla' : 'Jogador'}</th><th class="r">Vit.</th><th class="r">Jogou</th></tr></thead><tbody>${rank}</tbody></table>
+    ${players(playerRank(s))}
+    <p class="note" style="margin-top:10px">${esc(sessionTitle(app.sessionName, app.night && app.night.startedAt))}${app.night ? ', ' + esc(period(app.night.startedAt)) : ', ainda sem mãos'}.</p>
+    <div class="grid2" style="margin-top:12px;gap:8px"><button class="ghost" data-a="nights">Resumo das sessões</button><button class="ghost" data-a="endNight" ${app.events.length ? '' : 'disabled'}>Encerrar a sessão</button></div>
+    <button class="close" data-a="boardClose">Fechar</button>`;
+  $('layer').appendChild(d); fitNames(d); d.querySelector('.close').focus();
+}
+/* Ajusta o tamanho do nome para caber numa linha; se não couber nem pequeno, quebra só entre palavras. */
+function fitNames(root) {
+  root.querySelectorAll('.row .lb').forEach(el => {
+    let size = 44;
+    el.style.whiteSpace = 'nowrap'; el.style.fontSize = size + 'px';
+    while (size > 20 && el.scrollWidth > el.clientWidth) { size -= 2; el.style.fontSize = size + 'px'; }
+    if (el.scrollWidth > el.clientWidth) {
+      el.style.whiteSpace = 'normal'; size = 26; el.style.fontSize = size + 'px';
+      while (size > 14 && el.scrollWidth > el.clientWidth) { size -= 1; el.style.fontSize = size + 'px'; }
+    }
+  });
+}
+addEventListener('resize', () => { const b = $('layer').querySelector('.board'); if (b) fitNames(b); });
+function players(list) {
+  if (mode() !== 'duplas' || !list.length) return '';
+  return `<h3>Ranking por jogador</h3><table class="rank"><thead><tr><th></th><th>Jogador</th><th class="r">Vit.</th><th class="r">Jogou</th></tr></thead><tbody>${list.map((r, i) => `<tr><td>${i + 1}º</td><td>${esc(r.n)}</td><td class="r">${r.w}</td><td class="r">${r.p}</td></tr>`).join('')}</tbody></table>`;
+}
+function rankTable(rows, head) {
+  if (!rows.length) return '';
+  return `<table class="rank"><thead><tr><th></th><th>${head}</th><th class="r">Vit.</th><th class="r">Jogou</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}º</td><td><b>${esc(r.lb || r.n)}</b>${r.full && r.full !== r.lb ? ` <small>${esc(r.full)}</small>` : ''}</td><td class="r">${r.w}</td><td class="r">${r.p}</td></tr>`).join('')}</tbody></table>`;
+}
+/* Resumo de todas as sessões: a atual (se houver partida terminada) e as guardadas. */
+function renderNights() {
+  const cur = app.config && app.events.length ? state() : null;
+  const all = app.nights.slice();
+  if (cur && cur.matches.length) all.push(Object.assign(summarize(cur), { endedAt: null, live: true }));
+  const total = {};
+  all.forEach(nt => nt.players.forEach(r => { const k = r.n.toLowerCase(); total[k] = total[k] || { n: r.n, w: 0, p: 0 }; total[k].w += r.w; total[k].p += r.p; }));
+  const totalRows = Object.values(total).sort((a, b) => b.w - a.w || a.p - b.p);
+  const block = all.slice().reverse().map((nt, i) => {
+    const champ = (nt.duplas[0] && nt.duplas[0].w) ? nt.duplas[0].lb : '';
+    return `<details class="hist" ${i === 0 ? 'open' : ''} style="margin-top:8px"><summary>${nt.live ? 'Sessão atual' : ''}${nt.live && nt.name ? ': ' : ''}${nt.name || nt.live ? esc(nt.name || '') : esc(sessionTitle('', nt.startedAt))} · ${nt.matches.length} ${nt.matches.length === 1 ? 'partida' : 'partidas'}${champ ? ' · mais vitórias: ' + esc(champ) : ''}</summary>
+      <p class="note">${esc(period(nt.startedAt, nt.endedAt))}</p>
+      <h3>${nt.mode === 'duplas' ? 'Duplas' : 'Jogadores'}</h3>${rankTable(nt.duplas, nt.mode === 'duplas' ? 'Dupla' : 'Jogador')}
+      ${nt.mode === 'duplas' && nt.players.length ? `<h3>Por jogador</h3>${rankTable(nt.players, 'Jogador')}` : ''}
+      <h3>Partidas</h3><ol>${nt.matches.map(m => `<li>${esc(m.a)} ${m.sa} x ${m.sb} ${esc(m.b)} · vitória de ${esc(m.w)}</li>`).join('')}</ol></details>`;
+  }).join('');
+  $('layer').querySelector('.board')?.remove();
+  const d = document.createElement('div'); d.className = 'board pop'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Resumo das sessões');
+  d.innerHTML = `<div class="lb" style="font-size:30px;margin-bottom:4px">Resumo das sessões</div>
+    <p class="note">Uma sessão vai da primeira mão até vocês tocarem em "Encerrar a sessão". Pode ser uma noite ou o dia inteiro, e não corta à meia-noite.</p>
+    ${totalRows.length ? `<h3>Ranking geral de jogadores</h3>${rankTable(totalRows, 'Jogador')}` : ''}
+    ${block || '<p class="note" style="margin-top:12px">Nenhuma partida terminada ainda.</p>'}
+    ${app.nights.length ? '<button class="ghost" style="width:100%;margin-top:14px" data-a="wipeNights">Apagar o resumo das sessões</button>' : ''}
+    <button class="close" data-a="nightsClose">Voltar ao placar</button>`;
+  $('layer').appendChild(d); d.querySelector('.close').focus();
+}
+
+/* ---------- ajustar placar, mão e ordem da mesa ---------- */
+let adj = null;
+function adjSeat(s, seat) { // nome no lugar, considerando as trocas ainda não salvas
+  const k = E.teamOf(seat), e = byId(s.sides[k]); let i = Math.floor(seat / 2);
+  if (adj.swap[k] && e && e.names.length > 1) i = 1 - i;
+  const nm = e && e.names[i] ? e.names[i].trim() : '';
+  return nm || (mode() === 'duplas' ? `${label(s.sides[k])} ${i + 1}` : label(s.sides[k]));
+}
+function readAdj() { const A = $('adjA'), B = $('adjB'), M = $('adjM'); if (A) adj.scores = [+A.value, +B.value]; if (M) adj.mao = +M.value; }
+function renderAdjust() {
+  const s = state(), max = s.config.target - 1, n = s.config.players.length;
+  const sel = (id, v) => `<select id="${id}">${Array.from({ length: max + 1 }, (_, i) => `<option ${i === v ? 'selected' : ''}>${i}</option>`).join('')}</select>`;
+  const order = Array.from({ length: n }, (_, i) => esc(adjSeat(s, i))).join(' → ');
+  $('layer').innerHTML = `<div class="dialog" role="dialog" aria-modal="true"><div class="box pop" style="max-height:92dvh;overflow:auto"><h2>Ajustar placar e mão</h2><p>Para seguir uma partida que já estava em andamento. O Desfazer volta o placar e a mão.</p>
+    <div class="grid2"><label class="f"><span>${esc(label(s.sides[0]))}</span>${sel('adjA', adj.scores[0])}</label><label class="f"><span>${esc(label(s.sides[1]))}</span>${sel('adjB', adj.scores[1])}</label></div>
+    ${n === 4 ? `<label class="f"><span>Ordem na mesa, no sentido em que se joga</span></label><p style="margin:0 0 8px;font-weight:800;color:var(--ink)">${order} → (volta)</p>
+      <div class="grid2" style="gap:8px;margin-bottom:6px"><button class="alt" data-a="adjSwap" data-t="0">Trocar ${esc(adjSeat(s, 0))} e ${esc(adjSeat(s, 2))}</button><button class="alt" data-a="adjSwap" data-t="1">Trocar ${esc(adjSeat(s, 1))} e ${esc(adjSeat(s, 3))}</button></div>` : ''}
+    <label class="f"><span>Quem é a mão agora</span><select id="adjM">${Array.from({ length: n }, (_, i) => `<option value="${i}" ${i === adj.mao ? 'selected' : ''}>${esc(adjSeat(s, i))}</option>`).join('')}</select></label>
+    <div class="r"><button class="alt" data-a="dlg-no">Cancelar</button><button class="ok" data-a="adjustGo">Salvar</button></div></div></div>`;
+}
+
+/* ---------- ajustes ---------- */
+function renderSetup() {
+  const r = app.rules, duplas = r.mode === 'duplas', list = ros(), live = !!app.config && app.events.length > 0;
+  const rows = list.map((x, i) => `<div class="ent${duplas ? '' : ' solo'}${x.on === false ? ' off' : ''}"><div class="hd"><span class="tag">${esc(label(x.id))}</span>
+    <label class="on"><input type="checkbox" data-f="on" data-id="${x.id}" ${x.on === false ? '' : 'checked'}>Joga nesta sessão</label>
+    <button class="del" data-a="del" data-id="${x.id}" aria-label="Tirar da lista" ${list.length <= 2 ? 'disabled' : ''}>✕</button></div>
+    ${x.names.map((v, k) => `<input type="text" id="n-${x.id}-${k}" data-f="name" data-id="${x.id}" data-k="${k}" value="${esc(v)}" placeholder="${duplas ? 'Jogador ' + (k + 1) : 'Nome'}" maxlength="20" autocomplete="off" aria-label="${duplas ? 'Dupla ' + (i + 1) + ', jogador ' + (k + 1) : 'Jogador ' + (i + 1)}">`).join('')}</div>`).join('');
+  const opt = (sel, onlyOn) => list.filter(x => !onlyOn || x.on !== false || x.id === sel).map(x => `<option value="${x.id}" ${sel === x.id ? 'selected' : ''}>${esc(label(x.id))}</option>`).join('');
+  const fs = app.first[r.mode];
+  const seatOpts = Array.from({ length: duplas ? 4 : 2 }, (_, i) => {
+    const e = byId(fs[i % 2]), k = Math.floor(i / 2), nm = e && e.names[k] ? e.names[k] : `${label(fs[i % 2])}${duplas ? ' ' + (k + 1) : ''}`;
+    return `<option value="${i}" ${r.firstMao === i ? 'selected' : ''}>${esc(nm)}</option>`;
+  }).join('');
+  $('app').innerHTML = `<div class="wrap">
+  <header><h1>${app.ui.newSess ? 'Nova sessão' : 'Marcador de truco'}<small>${app.ui.newSess ? 'Marquem quem joga e montem a primeira partida' : 'Um celular só'}</small></h1>${app.config && !app.ui.newSess ? '<button class="ghost" data-a="back">Voltar</button>' : ''}</header>
+  ${installEvt ? '<div class="sec"><h3>Instalar</h3><p class="note">Instale para ter o ícone na tela inicial e abrir sem internet.</p><button class="go" data-a="install">Instalar o app neste celular</button></div>' : ''}
+  <div class="sec"><label class="f" style="margin:0"><span>Nome da sessão (opcional)</span><input type="text" id="sessname" data-f="sessname" value="${esc(app.sessionName || '')}" placeholder="Ex.: Natal 2026" maxlength="30" autocomplete="off"></label></div>
+  <div class="sec"><h3>Modo</h3>
+    <div class="seg" role="group" aria-label="Modo"><button data-a="mode" data-v="1x1" aria-pressed="${!duplas}">1x1</button><button data-a="mode" data-v="duplas" aria-pressed="${duplas}">Duplas</button></div>
+  </div>
+  <div class="sec"><h3>${duplas ? 'Duplas da sessão' : 'Jogadores da sessão'}</h3>
+    <p class="note">Todas ficam guardadas; marquem só quem joga nesta sessão. No fim de cada partida, quem vence fica e vocês escolhem entre essas quem entra.</p>
+    <div class="ros" style="margin-top:8px">${rows}</div>
+    <button class="ghost" style="width:100%;margin-top:8px" data-a="add">${duplas ? 'Adicionar dupla' : 'Adicionar jogador'}</button>
+    <label class="f"><span>Este celular é de</span><select id="holder" data-f="holder"><option value="">Ninguém fixo (mostrar os nomes nos botões)</option>${opt(app.holder[r.mode])}</select></label>
+    <p class="note">Quando ${duplas ? 'essa dupla' : 'esse jogador'} está na mesa, os botões dizem Ganhamos e Perdemos. Fora da mesa, mostram o nome de cada lado.</p>
+  </div>
+  <div class="sec"><h3>${live ? 'Partida atual' : 'Primeira partida'}</h3>
+    ${live ? `<p class="note">${esc(label(state().sides[0]))} x ${esc(label(state().sides[1]))}. Os próximos confrontos vocês escolhem no fim de cada partida.</p>` : `<div class="grid2">
+      <label class="f"><span>Lado 1</span><select id="fa" data-f="fa">${opt(fs[0], 1)}</select></label>
+      <label class="f"><span>Lado 2</span><select id="fb" data-f="fb">${opt(fs[1], 1)}</select></label></div>
+      ${duplas ? '<p class="note">Parceiros sentam de frente, um de cada lado da mesa.</p>' : ''}`}
+    <div class="grid2">
+      ${live ? '' : `<label class="f"><span>Quem começa sendo a mão</span><select id="first" data-f="firstMao">${seatOpts}</select></label>`}
+      <label class="f"><span>Partida até</span><select id="target" data-f="target">${[12, 15, 24, 30].map(v => `<option ${r.target === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    </div>
+    ${live ? '' : '<button class="ghost" style="width:100%" data-a="rndmao">Sortear quem é a mão</button>'}
+    <label class="tg"><input type="checkbox" id="onze" data-f="maoDeOnze" ${r.maoDeOnze ? 'checked' : ''}><span>Mão de onze<small>Quem chega a ${r.target - 1} olha as cartas e decide: jogar vale 3, correr dá 1 ponto ao outro lado.</small></span></label>
+    <label class="f"><span>Ao reabrir, não perguntar se continua a sessão quando a última mão foi há menos de</span><select id="skip" data-f="skip">${[10, 20, 30, 60].map(v => `<option value="${v}" ${(app.skipMin || 30) === v ? 'selected' : ''}>${v} minutos</option>`).join('')}</select></label>
+    <label class="tg"><input type="checkbox" id="ferro" data-f="maoDeFerro" ${r.maoDeFerro ? 'checked' : ''}><span>Mão de ferro<small>Os dois com ${r.target - 1}: cartas viradas, sem truco, quem ganhar leva a partida.</small></span></label>
+  </div>
+  <div class="sec"><h3>Sons</h3>
+    <p class="note">Para um "Truco!" gritado de verdade, gravem a voz de vocês no gravador do celular e escolham o arquivo aqui. Fica salvo só neste aparelho.</p>
+    ${SND_LIST.map(([k, l]) => `<div class="snd"><div><b>${l}</b><small>${custom[k] ? 'Áudio de vocês' : 'Som padrão'}</small></div>
+      <button class="ghost" data-a="snd" data-k="${k}">Ouvir</button>
+      ${custom[k] ? `<button class="ghost" data-a="sndDefault" data-k="${k}">Padrão</button>` : `<label class="up">Usar áudio<input type="file" accept="audio/*" data-f="sndfile" data-k="${k}" aria-label="Escolher áudio para ${l}"></label>`}</div>`).join('')}
+    <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Créditos dos sons</summary>
+      <p class="note">Gato (miado) e relincho do galope: gravações do OpenGameArt, licença CC0 (domínio público), reunidas no pacote game-sound-effects. O relincho é do pacote "Baby Animals Sounds" de Technopeasant.<br>
+      Facão e batida na mesa do truco: pacote "RPG Audio" de Kenney (kenney.nl), licença CC0.<br>
+      Trote do galope, chororô, festa e a voz do "Truco!": gerados pelo próprio celular.</p></details>
+  </div>
+  ${backupSec()}
+  <button class="go" data-a="start">${app.ui.newSess ? 'Começar a sessão' : app.config ? 'Salvar e voltar ao jogo' : 'Começar'}</button>
+  ${app.config && !app.ui.newSess && app.events.length ? '<button class="ghost" style="width:100%;margin-top:10px" data-a="endNight">Encerrar a sessão</button>' : ''}
+  <p class="note" style="margin-top:14px">Tudo fica salvo neste celular. Instalado, o app funciona sem internet.${appVersion ? ' Versão ' + esc(appVersion) + '.' : ''}</p></div>`;
+}
+
+function readField(el) {
+  const f = el.dataset.f, r = app.rules;
+  if (f === 'name') { const e = byId(el.dataset.id); if (e) e.names[+el.dataset.k] = el.value; }
+  else if (f === 'holder') app.holder[r.mode] = el.value;
+  else if (f === 'fa') app.first[r.mode][0] = el.value;
+  else if (f === 'fb') app.first[r.mode][1] = el.value;
+  else if (f === 'firstMao' || f === 'target') r[f] = +el.value;
+  else if (f === 'maoDeOnze' || f === 'maoDeFerro') r[f] = el.checked;
+  else if (f === 'skip') app.skipMin = +el.value;
+  else if (f === 'on') { const e = byId(el.dataset.id); if (e) e.on = el.checked; }
+  else if (f === 'sessname') app.sessionName = el.value;
+  else if (f === 'bkSnd') app.bkSnd = el.checked;
+  save();
+}
+document.addEventListener('input', e => { if (e.target.dataset.f === 'sessname') { readField(e.target); return; } if (e.target.dataset.f === 'name') { readField(e.target); const tag = e.target.parentElement.querySelector('.tag'); if (tag) tag.textContent = label(e.target.dataset.id); } });
+document.addEventListener('change', e => {
+  if (e.target.dataset.f === 'sndfile') {
+    const file = e.target.files && e.target.files[0], k = e.target.dataset.k; if (!file) return;
+    if (!/^audio\//.test(file.type)) { toast('Escolham um arquivo de áudio'); return; }
+    if (file.size > 3 * 1024 * 1024) { toast('Áudio grande demais: use até 3 MB (uns poucos segundos)'); return; }
+    idb('readwrite', st => st.put(file, k)).then(() => { if (custom[k]) URL.revokeObjectURL(custom[k]); custom[k] = URL.createObjectURL(file); renderSetup(); play(k); toast('Áudio salvo neste celular'); })
+      .catch(() => toast('Este navegador não deixou salvar o áudio'));
+    return;
+  }
+  if (e.target.dataset.f === 'bkfile') { const file = e.target.files && e.target.files[0]; e.target.value = ''; if (file) importBackup(file); return; }
+  const f = e.target.dataset.f; if (!f) return; readField(e.target); renderSetup(); });
+
+function startGame() {
+  const r = app.rules, fs = app.first[r.mode];
+  if (!app.config || !app.events.length) {
+    if (fs[0] === fs[1]) { toast('Escolham dois lados diferentes'); return; }
+    if (fs.some(id => !byId(id) || byId(id).on === false)) { toast('Os dois lados da primeira partida precisam estar marcados como "joga"'); return; }
+    if (ros().filter(x => x.on !== false).length < 2) { toast('Marquem pelo menos dois para jogar'); return; }
+  }
+  const cfg = E.normalizeConfig({ mode: r.mode, target: r.target, maoDeOnze: r.maoDeOnze, maoDeFerro: r.maoDeFerro, firstMao: r.firstMao, players: Array(r.mode === 'duplas' ? 4 : 2).fill(''), sides: fs.slice() });
+  const go = (fresh) => {
+    if (fresh) { app.events = []; app.redo = []; app.config = cfg; }
+    else { const s = app.config; app.config = Object.assign({}, cfg, { sides: s.sides, firstMao: s.firstMao }); }
+    app.screen = 'game'; app.ui.pick = null; app.ui.swap = false; app.ui.newSess = false; save(); render(); window.scrollTo(0, 0);
+  };
+  if (!app.config || !app.events.length) return go(true);
+  const changed = ['mode', 'target', 'maoDeOnze', 'maoDeFerro'].some(k => app.config[k] !== cfg[k]);
+  if (!changed) return go(false);
+  ask('Mudar as regras?', 'Mudar o modo ou a pontuação começa a sessão do zero: placar, ranking e histórico. Editar nomes e a lista não zera nada.', 'Mudar e zerar', () => go(true));
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  const a = b.dataset.a, t = +b.dataset.t;
+  if (a === 'dlg-no') { $('layer').innerHTML = ''; return; }
+  if (a === 'dlg-yes') { $('layer').innerHTML = ''; dlgYes && dlgYes(); return; }
+  if (a === 'mode') { app.rules.mode = b.dataset.v; app.rules.firstMao = 0; save(); renderSetup(); return; }
+  if (a === 'add') { ros().push(entry(mode() === 'duplas' ? 2 : 1)); save(); renderSetup(); const l = ros()[ros().length - 1]; $(`n-${l.id}-0`)?.focus(); return; }
+  if (a === 'del') {
+    const id = b.dataset.id, s = app.config && app.events.length ? state() : null;
+    if (s && s.sides.includes(id)) { toast('Essa está na mesa agora. Troque os lados no fim da partida antes de tirar.'); return; }
+    if (app.first[mode()].includes(id)) { const o = ros().filter(x => x.id !== id && !app.first[mode()].includes(x.id))[0]; if (o) app.first[mode()][app.first[mode()].indexOf(id)] = o.id; }
+    app.roster[mode()] = ros().filter(x => x.id !== id); if (app.holder[mode()] === id) app.holder[mode()] = ''; save(); renderSetup(); return;
+  }
+  if (a === 'rndmao') { app.rules.firstMao = Math.floor(Math.random() * (mode() === 'duplas' ? 4 : 2)); save(); renderSetup(); return; }
+  if (a === 'start') { startGame(); return; }
+  if (a === 'back') { if (app.config && app.config.mode !== app.rules.mode) app.rules.mode = app.config.mode; app.screen = 'game'; save(); render(); return; }
+  if (a === 'dlg-opt') { const o = dlgOpts[+b.dataset.i]; $('layer').innerHTML = ''; o && o[2](); return; }
+  if (a === 'endNight') { ask('Encerrar a sessão?', 'As partidas terminadas vão para o resumo das sessões. Depois vocês montam a próxima sessão com a lista de sempre.', 'Encerrar', () => newSession()); return; }
+  if (a === 'nights') { app.ui.nights = true; save(); render(); return; }
+  if (a === 'nightsClose') { app.ui.nights = false; save(); render(); return; }
+  if (a === 'wipeNights') { ask('Apagar o resumo?', 'O resumo de todas as sessões guardadas neste celular será apagado. A sessão atual continua.', 'Apagar', () => { app.nights = []; app.ui.nights = true; save(); render(); }); return; }
+  if (a === 'reset') { ask('Começar a sessão do zero?', 'O placar, o ranking e o histórico deste celular serão apagados. A lista de duplas continua.', 'Zerar', () => { app.config = null; app.events = []; app.redo = []; app.screen = 'setup'; save(); render(); toast('Tudo zerado'); }); return; }
+  if (a === 'setup') { app.screen = 'setup'; app.ui.pick = null; save(); render(); window.scrollTo(0, 0); return; }
+  if (a === 'undo') { if (app.ui.swap) { app.ui.swap = false; render(); return; } undo(); return; }
+  if (a === 'board') { app.ui.board = true; save(); render(); return; }
+  if (a === 'boardClose') { app.ui.board = false; save(); $('layer').innerHTML = ''; return; }
+  if (a === 'full') {
+    const el = document.documentElement;
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).catch(() => toast('Este navegador não deixou abrir em tela cheia'));
+    } catch (err) { toast('Este navegador não deixou abrir em tela cheia'); }
+    return;
+  }
+  if (a === 'snd') { play(b.dataset.k); return; }
+  if (a === 'bkSave' || a === 'bkShare') { exportBackup(a === 'bkShare'); return; }
+  if (a === 'install') { if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; if (app.screen !== 'game') renderSetup(); }); } return; }
+  if (a === 'update') { applyUpdate(); return; }
+  if (a === 'sndDefault') { const k = b.dataset.k; idb('readwrite', st => st.delete(k)).catch(() => {}); if (custom[k]) URL.revokeObjectURL(custom[k]); delete custom[k]; renderSetup(); toast('Voltou o som padrão'); return; }
+  if (a === 'pick') { app.ui.pick = t; render(); return; }
+  if (a === 'cancel') { app.ui.pick = null; render(); return; }
+  if (a === 'pts') { act({ t: 'result', team: app.ui.pick, pts: +b.dataset.p }); return; }
+  if (a === 'ferro') { act({ t: 'result', team: t, pts: 1 }); return; }
+  if (a === 'next') {
+    const s = state(), w = s.matchOver, sides = s.sides.slice(); sides[1 - w] = b.dataset.id;
+    act({ t: 'newMatch', sides }); return;
+  }
+  if (a === 'adjust') { const s = state(); adj = { scores: s.scores.slice(), mao: s.mao, swap: [false, false] }; renderAdjust(); return; }
+  if (a === 'adjSwap') { readAdj(); const k = +b.dataset.t, n = state().config.players.length;
+    adj.swap[k] = !adj.swap[k];
+    if (n === 4 && E.teamOf(adj.mao) === k) adj.mao = (adj.mao + 2) % 4; // a mesma pessoa continua sendo a mão
+    renderAdjust(); return; }
+  if (a === 'adjustGo') {
+    readAdj(); const s = state();
+    adj.swap.forEach((sw, k) => { const e = byId(s.sides[k]); if (sw && e) e.names.reverse(); });
+    $('layer').innerHTML = ''; save();
+    act({ t: 'setScore', scores: adj.scores, mao: adj.mao }); return;
+  }
+  if (a === 'swap') { app.ui.swap = true; render(); return; }
+  if (a === 'swapCancel') { app.ui.swap = false; render(); return; }
+  if (a === 'swapGo') { const A = $('swapA').value, B = $('swapB').value; if (A === B) { toast('Escolham dois lados diferentes'); return; } act({ t: 'newMatch', sides: [A, B] }); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if ($('layer').querySelector('.dialog')) $('layer').innerHTML = '';
+  else if (app.ui.nights) { app.ui.nights = false; save(); render(); }
+  else if (app.ui.board) { app.ui.board = false; save(); $('layer').innerHTML = ''; }
+});
+
+/* ---------- backup: exportar e importar um arquivo JSON ----------
+ * O arquivo leva tudo o que fica salvo no celular (lista, regras, partidas, sessões, ajustes)
+ * e, se marcado, os áudios gravados por vocês (em base64).
+ */
+const BACKUP_KIND = 'marcador-de-truco-backup', BACKUP_FORMAT = 1;
+const BACKUP_MAX = 25 * 1024 * 1024;
+let canShareFiles = false;
+try { canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'teste.json', { type: 'application/json' })] })); } catch (e) {}
+const pad2 = n => String(n).padStart(2, '0');
+function stamp(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}`; }
+function when(ts) { const d = new Date(ts); return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} às ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
+function blobToB64(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(b); }); }
+function b64ToBlob(s, type) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type }); }
+
+function backupSec() {
+  const hasCustom = SND_LIST.some(([k]) => custom[k]);
+  return `<div class="sec"><h3>Backup dos dados</h3>
+    <p class="note">Tudo fica salvo só neste celular. Se limparem os dados do navegador ou trocarem de aparelho, o histórico some. Salvem um backup de vez em quando e guardem fora do celular (no Drive, ou mandem para vocês mesmos no WhatsApp).</p>
+    ${hasCustom ? `<label class="tg"><input type="checkbox" id="bkSnd" data-f="bkSnd" ${app.bkSnd === false ? '' : 'checked'}><span>Incluir os áudios gravados por vocês<small>O arquivo fica maior.</small></span></label>` : ''}
+    <div class="grid2" style="gap:8px;margin-top:8px"><button class="ghost" data-a="bkSave"${canShareFiles ? '' : ' style="grid-column:1/-1"'}>Salvar backup</button>${canShareFiles ? '<button class="ghost" data-a="bkShare">Compartilhar backup</button>' : ''}</div>
+    <label class="upbtn">Restaurar um backup<input type="file" accept=".json,application/json" data-f="bkfile" aria-label="Escolher o arquivo de backup"></label>
+    <p class="note">${app.lastBackupAt ? 'Último backup: ' + esc(when(app.lastBackupAt)) + '.' : 'Nenhum backup salvo ainda neste celular.'}</p></div>`;
+}
+
+async function buildBackup(withSounds) {
+  const data = JSON.parse(JSON.stringify(app));
+  data.ui = {}; // o que está aberto na tela não vai para o backup
+  const out = { kind: BACKUP_KIND, format: BACKUP_FORMAT, appVersion: appVersion || '', exportedAt: new Date().toISOString(), data };
+  if (withSounds) {
+    out.sounds = {};
+    for (const [k] of SND_LIST) {
+      try { const b = await idb('readonly', st => st.get(k)); if (b) out.sounds[k] = { type: b.type || 'audio/mpeg', data: await blobToB64(b) }; } catch (e) {}
+    }
+  }
+  return out;
+}
+
+async function exportBackup(share) {
+  try {
+    const withSounds = app.bkSnd !== false && SND_LIST.some(([k]) => custom[k]);
+    const name = `truco-backup-${stamp(new Date())}.json`;
+    const file = new File([JSON.stringify(await buildBackup(withSounds))], name, { type: 'application/json' });
+    if (share && canShareFiles) {
+      try { await navigator.share({ files: [file], title: 'Backup do marcador de truco' }); }
+      catch (e) { if (e && e.name === 'AbortError') return; throw e; }
+    } else {
+      const url = URL.createObjectURL(file), a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+    app.lastBackupAt = Date.now(); save();
+    if (app.screen !== 'game') renderSetup();
+    toast(share && canShareFiles ? 'Backup pronto para enviar' : `Backup salvo: ${name} (procure em Downloads)`);
+  } catch (e) { toast('Não consegui gerar o backup neste navegador'); }
+}
+
+/* Confere o arquivo antes de usar: tipo certo, sem texto que vire HTML, e o jogo precisa abrir. */
+const BAD_TEXT = /[<>`]/, ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
+function badStrings(v, depth) {
+  if (depth > 12) return true;
+  if (typeof v === 'string') return v.length > 200 || BAD_TEXT.test(v);
+  if (Array.isArray(v)) return v.some(x => badStrings(x, depth + 1));
+  if (v && typeof v === 'object') return Object.keys(v).some(k => BAD_TEXT.test(k) || badStrings(v[k], depth + 1));
+  return false;
+}
+function checkBackup(o) {
+  if (!o || o.kind !== BACKUP_KIND || !o.data) return 'Este arquivo não é um backup do marcador de truco.';
+  if (!(o.format >= 1)) return 'Backup com formato desconhecido.';
+  if (o.format > BACKUP_FORMAT) return 'Este backup veio de uma versão mais nova do app. Atualizem o app e tentem de novo.';
+  const d = o.data;
+  if (!d.rules || !d.roster || !Array.isArray(d.roster.duplas) || !Array.isArray(d.roster['1x1'])) return 'Backup incompleto: falta a lista de duplas e jogadores.';
+  if (!Array.isArray(d.events || [])) return 'Backup incompleto: o histórico está estragado.';
+  if (badStrings(d, 0)) return 'Este backup tem dados que o app não aceita.';
+  /* Os códigos das duplas vão para dentro da tela: só letras, números, - e _. */
+  const ids = new Set();
+  for (const e of d.roster.duplas.concat(d.roster['1x1'])) {
+    if (!e || !ID_RE.test(e.id) || !Array.isArray(e.names) || e.names.some(x => typeof x !== 'string')) return 'Este backup tem dados que o app não aceita.';
+    ids.add(e.id);
+  }
+  const refs = [].concat(Object.values(d.holder || {}), ...Object.values(d.first || {}), (d.config && d.config.sides) || [], ...(d.events || []).map(ev => (ev && ev.sides) || []));
+  if (refs.some(x => x !== '' && !(typeof x === 'string' && ID_RE.test(x)))) return 'Este backup tem dados que o app não aceita.';
+  if (o.sounds) {
+    if (typeof o.sounds !== 'object') return 'Os áudios deste backup estão estragados.';
+    for (const k of Object.keys(o.sounds)) {
+      const s = o.sounds[k];
+      if (!SND_LIST.some(([n]) => n === k) || !s || !/^audio\/[\w.+-]+$/.test(s.type || '') || typeof s.data !== 'string' || s.data.length > 4.2e6) return 'Os áudios deste backup estão estragados.';
+    }
+  }
+  return '';
+}
+function normalize(d) {
+  d.ui = { pick: null, board: false, swap: false, nights: false, newSess: false };
+  d.nights = d.nights || []; d.skipMin = d.skipMin || 30; if (d.night === undefined) d.night = null;
+  d.events = d.events || []; d.redo = d.redo || [];
+  return d;
+}
+
+function importBackup(file) {
+  if (file.size > BACKUP_MAX) { toast('Arquivo grande demais para ser um backup do marcador'); return; }
+  const r = new FileReader();
+  r.onerror = () => toast('Não consegui ler este arquivo');
+  r.onload = () => {
+    let o = null;
+    try { o = JSON.parse(String(r.result)); } catch (e) { toast('Este arquivo não é um backup do marcador de truco.'); return; }
+    const why = checkBackup(o); if (why) { toast(why); return; }
+    const d = normalize(o.data), prev = app;
+    app = d; // confere se o jogo abre com estes dados
+    try { if (app.config) state(); } catch (e) { app = prev; toast('O histórico deste backup não abre nesta versão do app.'); return; }
+    app = prev;
+    const n = d.roster[d.rules.mode === '1x1' ? '1x1' : 'duplas'].length, sess = d.nights.length + (d.events.length ? 1 : 0);
+    const sounds = o.sounds && Object.keys(o.sounds).length;
+    const txt = `Backup de ${when(Date.parse(o.exportedAt) || Date.now())}: ${n} ${d.rules.mode === '1x1' ? 'jogadores' : 'duplas'} na lista, ${sess} ${sess === 1 ? 'sessão' : 'sessões'}. `
+      + 'Restaurar substitui tudo o que está neste celular agora. '
+      + (sounds ? 'Os áudios do backup substituem os deste celular.' : 'Os áudios gravados neste celular continuam.');
+    const confirm = saved => choose('Restaurar este backup?', (saved ? 'Pronto, o que estava aqui foi salvo em Downloads. ' : '') + txt, [
+      ['Restaurar e substituir', 'bad', () => restore(d, sounds ? o.sounds : null)],
+      ...(saved ? [] : [['Salvar o que está aqui antes', 'ok', () => exportBackup(false).then(() => confirm(true))]]),
+      ['Cancelar', 'alt', () => {}]]);
+    confirm(false);
+  };
+  r.readAsText(file);
+}
+
+async function restore(d, sounds) {
+  if (sounds) {
+    for (const [k] of SND_LIST) {
+      try { await idb('readwrite', st => st.delete(k)); } catch (e) {}
+      if (custom[k]) { URL.revokeObjectURL(custom[k]); delete custom[k]; }
+      if (sounds[k]) {
+        try { const b = b64ToBlob(sounds[k].data, sounds[k].type); await idb('readwrite', st => st.put(b, k)); custom[k] = URL.createObjectURL(b); } catch (e) {}
+      }
+    }
+  }
+  app = d;
+  if (app.config) { try { state(); } catch (e) { app.events = []; app.redo = []; } }
+  save(); render(); window.scrollTo(0, 0);
+  toast('Backup restaurado');
+}
+
+/* ---------- app instalado: guarda no celular, funciona sem internet e avisa quando há versão nova ---------- */
+let swReg = null, appVersion = '', installEvt = null, updating = false;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (app && app.screen !== 'game') renderSetup(); });
+addEventListener('appinstalled', () => { installEvt = null; if (app && app.screen !== 'game') renderSetup(); toast('App instalado'); });
+function showUpdate() {
+  if ($('upd')) return;
+  const b = document.createElement('button');
+  b.id = 'upd'; b.className = 'upd'; b.dataset.a = 'update'; b.textContent = 'Nova versão do app. Toque para atualizar';
+  document.body.appendChild(b);
+}
+function applyUpdate() {
+  try { sessionStorage.setItem('truco.quiet', '1'); } catch (e) {}
+  if (swReg && swReg.waiting) { updating = true; swReg.waiting.postMessage('skipWaiting'); }
+  else location.reload();
+}
+function askVersion() {
+  const sw = navigator.serviceWorker.controller || (swReg && swReg.active);
+  if (!sw || typeof MessageChannel === 'undefined') return;
+  const ch = new MessageChannel();
+  ch.port1.onmessage = e => { appVersion = String(e.data || ''); if (app && app.screen !== 'game') renderSetup(); };
+  sw.postMessage('version', [ch.port2]);
+}
+/* Pede ao navegador para não apagar os dados sozinho quando faltar espaço (app instalado costuma ganhar). */
+function keepStorage() { try { navigator.storage && navigator.storage.persist && navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); } catch (e) {} }
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) location.reload(); else askVersion(); });
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    swReg = reg;
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate();
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(); });
+    });
+    askVersion();
+  }).catch(() => {});
+  /* Ao voltar para o app, confere se saiu versão nova. */
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && swReg) swReg.update().catch(() => {}); });
+}
+
+/* ---------- início (sem perder o jogo numa recarga) ---------- */
+function start(hot) {
+  const fromHot = !!(hot && hot.roster);
+  app = fromHot ? hot : (load() || blank());
+  app.ui = Object.assign({ pick: null, board: false, swap: false, nights: false, newSess: false }, app.ui || {});
+  app.nights = app.nights || []; app.skipMin = app.skipMin || 30; if (app.night === undefined) app.night = null;
+  if (app.config) { try { state(); } catch (e) { app.events = []; app.redo = []; } }
+  render();
+  loadCustom().then(() => { if (app.screen === 'setup') renderSetup(); });
+  /* Só pergunta quando a página carrega do zero. Voltar do segundo plano não recarrega a página,
+     e a recarga por atualização da página (hot) traz os dados e não pergunta. */
+  const recent = app.night && Date.now() - app.night.lastAt < (app.skipMin || 30) * 60e3; // mão recente: é o mesmo jogo
+  let quiet = false; try { quiet = sessionStorage.getItem('truco.quiet') === '1'; sessionStorage.removeItem('truco.quiet'); } catch (e) {}
+  keepStorage();
+  if (!fromHot && !recent && !quiet && app.config && app.events.length && app.screen === 'game') askResume();
+}
+window.claude?.hot?.snapshot(() => app);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
