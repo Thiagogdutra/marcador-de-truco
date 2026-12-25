@@ -7,15 +7,15 @@
 <meta name="description" content="Marcador de truco brasileiro para um celular só, em 1x1 ou duplas. Funciona sem internet.">
 <meta name="theme-color" content="#0e3b2c">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Truco">
 <style>
 /* fontes guardadas junto com o app (licença SIL OFL, ver CREDITOS.md) para funcionar sem internet */
-@font-face{font-family:"Alfa Slab One";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/alfa-slab-one-latin.woff2) format("woff2")}
-@font-face{font-family:"Nunito Sans";font-style:normal;font-weight:200 1000;font-display:swap;src:url(fonts/nunito-sans-latin.woff2) format("woff2")}
+@font-face{font-family:"Alfa Slab One";font-style:normal;font-weight:400;font-display:swap;src:url(alfa-slab-one-latin.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-style:normal;font-weight:200 1000;font-display:swap;src:url(nunito-sans-latin.woff2) format("woff2")}
 :root{color-scheme:dark;--felt:#0e3b2c;--felt2:#0a2e22;--card:#fbf6ea;--ink:#1d1b16;--muted:#c9d8cf;--a:#c8102e;--win:#1f8a55;--gold:#f2c14e;--line:rgba(255,255,255,.14)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
@@ -382,14 +382,14 @@ function idb(mode, fn) {
 async function loadCustom() {
   for (const [k] of SND_LIST) { try { const b = await idb('readonly', st => st.get(k)); if (b) custom[k] = URL.createObjectURL(b); } catch (e) {} }
 }
-/* Sons de licença livre (CC0) que vêm junto com a página, na pasta sons/. */
+/* Sons de licença livre (CC0) que vêm junto com a página, na raiz do app. */
 function playFile(src) { return new Promise((res, rej) => { try { const a = new Audio(src); a.onended = res; a.onerror = rej; a.play().catch(rej); } catch (e) { rej(e); } }); }
 function play(k) {
   if (custom[k]) { const a = new Audio(custom[k]); a.play().catch(() => SOUNDS[k]()); return; }
-  if (k === 'gato') { playFile('sons/gato.mp3').catch(() => SOUNDS.gato()); return; }
-  if (k === 'facao') { playFile('sons/facao.mp3').catch(() => SOUNDS.facao()); return; }
-  if (k === 'galope') { ctx(); playFile('sons/cavalo.mp3').catch(() => {}); SOUNDS.galope(1.0); return; } // relincho e depois o galope
-  if (k === 'truco') { playFile('sons/mesa.mp3').catch(() => { const c = ctx(); if (c) noise(c, c.currentTime, 0.22, 120, 3.2); }); say('TRUCO!', 1.35, 1.25); return; }
+  if (k === 'gato') { playFile('gato.mp3').catch(() => SOUNDS.gato()); return; }
+  if (k === 'facao') { playFile('facao.mp3').catch(() => SOUNDS.facao()); return; }
+  if (k === 'galope') { ctx(); playFile('cavalo.mp3').catch(() => {}); SOUNDS.galope(1.0); return; } // relincho e depois o galope
+  if (k === 'truco') { playFile('mesa.mp3').catch(() => { const c = ctx(); if (c) noise(c, c.currentTime, 0.22, 120, 3.2); }); say('TRUCO!', 1.35, 1.25); return; }
   SOUNDS[k]();
 }
 

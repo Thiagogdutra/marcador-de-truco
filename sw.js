@@ -7,24 +7,24 @@
  * e mostrarem "Nova versão do app. Toque para atualizar".
  * Se criar um arquivo novo, inclua ele na lista FILES.
  */
-const VERSION = '2026-12-25.1';
+const VERSION = '2026-12-25.2';
 const CACHE = 'truco-' + VERSION;
 const FILES = [
   './',
   'index.html',
   'engine.js',
   'manifest.webmanifest',
-  'fonts/alfa-slab-one-latin.woff2',
-  'fonts/nunito-sans-latin.woff2',
-  'icons/favicon-32.png',
-  'icons/apple-touch-icon.png',
-  'icons/icon-192.png',
-  'icons/icon-512.png',
-  'icons/maskable-512.png',
-  'sons/gato.mp3',
-  'sons/cavalo.mp3',
-  'sons/facao.mp3',
-  'sons/mesa.mp3'
+  'alfa-slab-one-latin.woff2',
+  'nunito-sans-latin.woff2',
+  'favicon-32.png',
+  'apple-touch-icon.png',
+  'icon-192.png',
+  'icon-512.png',
+  'maskable-512.png',
+  'gato.mp3',
+  'cavalo.mp3',
+  'facao.mp3',
+  'mesa.mp3'
 ];
 
 self.addEventListener('install', e => {
